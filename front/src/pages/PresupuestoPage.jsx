@@ -196,7 +196,6 @@ export default function PresupuestoPage({ onSalir }) {
       const contentWidth = pageWidth - margin * 2;
       let y = 16;
 
-      // Encabezado: logo.JPG + datos de JUAN ISAIAS TORMO
       const logoInfo = await cargarImagenDataUrl("/logo.JPG");
       let textX = margin;
 
@@ -237,7 +236,6 @@ export default function PresupuestoPage({ onSalir }) {
       doc.line(margin, y, pageWidth - margin, y);
       y += 8;
 
-      // Título Presupuesto, Cliente y Fecha de hoy
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
       doc.setTextColor(15, 23, 42);
@@ -256,7 +254,6 @@ export default function PresupuestoPage({ onSalir }) {
 
       y += 8;
 
-      // Tabla de 2 columnas: Descripción e Importe
       const colDescW = contentWidth * 0.74;
       const colImpW = contentWidth - colDescW;
       const headerH = 8;
@@ -306,7 +303,6 @@ export default function PresupuestoPage({ onSalir }) {
         y += rowH;
       }
 
-      // Fila TOTAL
       const totalH = 9;
       if (y + totalH > 265) {
         doc.addPage();
@@ -328,7 +324,6 @@ export default function PresupuestoPage({ onSalir }) {
 
       y += totalH + 10;
 
-      // Leyenda debajo del cuadro
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9.5);
       doc.setTextColor(71, 85, 105);
@@ -357,19 +352,19 @@ export default function PresupuestoPage({ onSalir }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-h-dvh -mx-3.5 px-3.5 pb-4 bg-gradient-to-b from-sky-100/70 via-slate-50 to-slate-100 space-y-3">
       <ModuloHeader
         titulo="Presupuesto"
         onSalir={onSalir}
-        colorTitulo="text-amber-400"
+        colorTitulo="text-sky-700"
       />
 
       {feedback && (
         <div
           className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold border flex items-center gap-2 ${
             feedback.tipo === "ok"
-              ? "bg-emerald-950/60 border-emerald-700/60 text-emerald-200"
-              : "bg-rose-950/60 border-rose-700/60 text-rose-200"
+              ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+              : "bg-rose-50 border-rose-300 text-rose-800"
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -379,11 +374,11 @@ export default function PresupuestoPage({ onSalir }) {
 
       <form onSubmit={handleCrearPresupuesto} className="space-y-3">
         {/* Datos de carga: Cliente, Frigorías e Importe */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <div className="bg-white/95 border border-slate-200/90 rounded-2xl p-3 space-y-2.5 shadow-xs">
           <div>
             <label
               htmlFor="presu-cliente"
-              className="block text-xs font-semibold text-slate-300 mb-1"
+              className="block text-xs font-bold text-slate-700 mb-1"
             >
               Cliente
             </label>
@@ -392,7 +387,7 @@ export default function PresupuestoPage({ onSalir }) {
               type="text"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl py-2.5 px-3 text-sm text-white outline-none"
+              className="w-full bg-slate-100/80 border border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl py-2 px-3 text-sm text-slate-900 outline-none transition"
             />
           </div>
 
@@ -400,7 +395,7 @@ export default function PresupuestoPage({ onSalir }) {
             <div>
               <label
                 htmlFor="presu-frigorias"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-bold text-slate-700 mb-1"
               >
                 Frigorías
               </label>
@@ -413,14 +408,14 @@ export default function PresupuestoPage({ onSalir }) {
                   setLinea1EditadaManual(false);
                   setFrigoriasTexto(formatearConPuntos(e.target.value));
                 }}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl py-2.5 px-3 text-sm font-bold text-white outline-none"
+                className="w-full bg-slate-100/80 border border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl py-2 px-3 text-sm font-bold text-slate-900 outline-none transition"
               />
             </div>
 
             <div>
               <label
                 htmlFor="presu-importe"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-bold text-slate-700 mb-1"
               >
                 Importe
               </label>
@@ -432,37 +427,44 @@ export default function PresupuestoPage({ onSalir }) {
                 onChange={(e) =>
                   setImporteBaseTexto(formatearConPuntos(e.target.value))
                 }
-                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-400 rounded-xl py-2.5 px-3 text-sm font-bold text-emerald-300 outline-none"
+                className="w-full bg-slate-100/80 border border-slate-300 focus:border-emerald-500 focus:bg-white rounded-xl py-2 px-3 text-sm font-bold text-emerald-700 outline-none transition"
               />
             </div>
           </div>
         </div>
 
-        {/* Líneas editables de Descripción e Importe + Total */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-          <div className="grid grid-cols-12 gap-2 px-1 text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">
-            <span className="col-span-8">Descripción</span>
-            <span className="col-span-4 text-right">Importe</span>
-          </div>
-
-          <div className="space-y-2">
+        {/* Ítems apilados: Descripción arriba (ancha) e Importe abajo (horizontal) */}
+        <div className="bg-white/95 border border-slate-200/90 rounded-2xl p-3 space-y-2.5 shadow-xs">
+          <div className="space-y-2.5">
             {filas.map((fila, idx) => (
               <div
                 key={fila.id}
-                className="bg-slate-950 border border-slate-800 rounded-xl p-2 space-y-1.5"
+                className="bg-slate-50/90 border border-slate-200/90 rounded-xl p-2.5 space-y-2"
               >
-                <div className="grid grid-cols-12 gap-2 items-center">
+                <div>
+                  <label className="block text-[11px] font-extrabold text-sky-700 uppercase tracking-wider mb-1">
+                    Descripción {filas.length > 1 ? `#${idx + 1}` : ""}
+                  </label>
                   <textarea
-                    rows={idx === 0 ? 3 : 2}
+                    rows={3}
                     aria-label={`Descripción fila ${idx + 1}`}
                     value={fila.descripcion}
                     onChange={(e) =>
                       handleChangeDescripcion(fila.id, idx, e.target.value)
                     }
-                    className="col-span-8 bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-lg p-2 text-xs text-slate-100 outline-none resize-none"
+                    className="w-full bg-white border border-slate-300 focus:border-sky-500 rounded-xl p-2.5 text-xs leading-relaxed text-slate-900 outline-none resize-none transition"
                   />
+                </div>
 
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor={`importe-${fila.id}`}
+                    className="text-xs font-bold text-slate-700 shrink-0"
+                  >
+                    Importe
+                  </label>
                   <input
+                    id={`importe-${fila.id}`}
                     type="text"
                     inputMode="numeric"
                     aria-label={`Importe fila ${idx + 1}`}
@@ -470,16 +472,16 @@ export default function PresupuestoPage({ onSalir }) {
                     onChange={(e) =>
                       handleChangeImporte(fila.id, idx, e.target.value)
                     }
-                    className="col-span-4 bg-slate-900 border border-slate-800 focus:border-emerald-400 rounded-lg py-2 px-2 text-xs font-bold text-emerald-300 text-right outline-none"
+                    className="w-40 bg-white border border-slate-300 focus:border-emerald-500 rounded-xl py-2 px-3 text-sm font-bold text-emerald-700 text-right outline-none transition"
                   />
                 </div>
 
                 {idx > 0 && (
-                  <div className="flex justify-end">
+                  <div className="flex justify-end pt-0.5">
                     <button
                       type="button"
                       onClick={() => eliminarLinea(fila.id, idx)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-500 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Quitar línea</span>
@@ -493,25 +495,24 @@ export default function PresupuestoPage({ onSalir }) {
           <button
             type="button"
             onClick={agregarLinea}
-            className="w-full py-2.5 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-dashed border-slate-700 text-xs font-bold text-amber-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 border border-dashed border-sky-400 text-xs font-bold text-sky-700 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Agregar línea</span>
           </button>
 
-          <div className="pt-2.5 border-t border-slate-800 flex items-center justify-between">
-            <span className="text-sm font-extrabold text-white">TOTAL</span>
-            <span className="text-base font-black text-emerald-400">
+          <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between">
+            <span className="text-sm font-extrabold text-slate-900">TOTAL</span>
+            <span className="text-base font-black text-emerald-700">
               {formatARS(totalGeneral)}
             </span>
           </div>
         </div>
 
-        {/* Botón final: Crear presupuesto (sin modal de alerta) */}
         <button
           type="submit"
           disabled={generandoPdf}
-          className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 active:scale-[0.98] transition text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 via-cyan-600 to-blue-600 hover:brightness-110 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-md shadow-sky-600/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
         >
           <FileDown className="w-4 h-4" />
           <span>{generandoPdf ? "Creando PDF..." : "Crear presupuesto"}</span>

@@ -100,7 +100,7 @@ export default function CargaTrabajoPage({ onSalir }) {
     setSubmitting(true);
     setFeedback(null);
     try {
-      const respuesta = await api.createTrabajo({
+      await api.createTrabajo({
         cliente: cliente.trim(),
         fecha,
         precioTrabajo: costoNum,
@@ -129,19 +129,19 @@ export default function CargaTrabajoPage({ onSalir }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 overflow-x-hidden">
       <ModuloHeader
         titulo="Cargar Trabajo"
         onSalir={onSalir}
-        colorTitulo="text-cyan-400"
+        colorTitulo="text-sky-700"
       />
 
       {feedback && (
         <div
           className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold border flex items-center gap-2 ${
             feedback.tipo === "ok"
-              ? "bg-emerald-950/60 border-emerald-700/60 text-emerald-200"
-              : "bg-rose-950/60 border-rose-700/60 text-rose-200"
+              ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+              : "bg-rose-50 border-rose-300 text-rose-800"
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -149,58 +149,58 @@ export default function CargaTrabajoPage({ onSalir }) {
         </div>
       )}
 
-      <form onSubmit={handleAbrirConfirmacion} className="space-y-4">
+      <form onSubmit={handleAbrirConfirmacion} className="space-y-2.5 min-w-0">
         {/* 1. Fecha primero */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-indigo-500 transition rounded-2xl p-3">
+        <div className="bg-white border border-slate-200/90 focus-within:border-sky-500 transition rounded-2xl p-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] min-w-0 overflow-hidden">
           <label
             htmlFor="fecha"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-semibold text-slate-600 mb-1"
           >
             Fecha
           </label>
-          <div className="relative">
-            <Calendar className="w-4 h-4 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full min-w-0 overflow-hidden">
+            <Calendar className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <input
               id="fecha"
               type="date"
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl py-2.5 pl-9 pr-3 text-sm font-semibold text-white outline-none [color-scheme:dark]"
+              className="block w-full max-w-full min-w-0 box-border bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl py-2 pl-9 pr-2.5 text-sm font-semibold text-slate-900 outline-none appearance-none transition"
             />
           </div>
         </div>
 
         {/* 2. Cliente segundo */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-sky-500 transition rounded-2xl p-3">
+        <div className="bg-white border border-slate-200/90 focus-within:border-sky-500 transition rounded-2xl p-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] min-w-0 overflow-hidden">
           <label
             htmlFor="cliente"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-semibold text-slate-600 mb-1"
           >
             Cliente
           </label>
-          <div className="relative">
-            <User className="w-4 h-4 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full max-w-full min-w-0">
+            <User className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="cliente"
               type="text"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
-              placeholder=""
-              className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-xl py-2.5 pl-9 pr-3 text-sm text-white outline-none"
+              placeholder="Nombre o apellido"
+              className="block w-full max-w-full min-w-0 box-border bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition"
             />
           </div>
         </div>
 
         {/* 3. Costo del trabajo */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-emerald-500 transition rounded-2xl p-3">
+        <div className="bg-white border border-slate-200/90 focus-within:border-emerald-500 transition rounded-2xl p-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] min-w-0 overflow-hidden">
           <label
             htmlFor="costo"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-semibold text-slate-600 mb-1"
           >
             Costo del trabajo
           </label>
-          <div className="relative">
-            <DollarSign className="w-4 h-4 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full max-w-full min-w-0">
+            <DollarSign className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="costo"
               type="text"
@@ -209,30 +209,30 @@ export default function CargaTrabajoPage({ onSalir }) {
               onChange={(e) =>
                 setCostoTexto(formatearConPuntos(e.target.value))
               }
-              placeholder=""
-              className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl py-2.5 pl-9 pr-3 text-base font-bold text-white outline-none"
+              placeholder="0"
+              className="block w-full max-w-full min-w-0 box-border bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl py-2 pl-9 pr-3 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none transition"
             />
           </div>
         </div>
 
         {/* 4. Pago realizado por el cliente */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-amber-500 transition rounded-2xl p-3">
+        <div className="bg-white border border-slate-200/90 focus-within:border-amber-500 transition rounded-2xl p-2.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] min-w-0 overflow-hidden">
           <label
             htmlFor="pago"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-semibold text-slate-600 mb-1"
           >
             Pago realizado por el cliente
           </label>
-          <div className="relative">
-            <DollarSign className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full max-w-full min-w-0">
+            <DollarSign className="w-4 h-4 text-amber-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="pago"
               type="text"
               inputMode="numeric"
               value={pagoTexto}
               onChange={(e) => setPagoTexto(formatearConPuntos(e.target.value))}
-              placeholder=""
-              className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl py-2.5 pl-9 pr-3 text-base font-bold text-white outline-none"
+              placeholder="0"
+              className="block w-full max-w-full min-w-0 box-border bg-slate-50 border border-slate-200 focus:border-amber-500 focus:bg-white rounded-xl py-2 pl-9 pr-3 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none transition"
             />
           </div>
         </div>
@@ -241,14 +241,14 @@ export default function CargaTrabajoPage({ onSalir }) {
           <div
             className={`rounded-2xl px-3.5 py-2.5 border flex items-center gap-2 text-xs font-semibold ${
               estadoCalculo.esSaldado
-                ? "bg-emerald-950/40 border-emerald-700/50 text-emerald-300"
-                : "bg-amber-950/35 border-amber-700/50 text-amber-300"
+                ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                : "bg-amber-50 border-amber-300 text-amber-800"
             }`}
           >
             {estadoCalculo.esSaldado ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
             )}
             <span>
               {estadoCalculo.esSaldado
@@ -260,7 +260,7 @@ export default function CargaTrabajoPage({ onSalir }) {
 
         <button
           type="submit"
-          className="mt-2 w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:brightness-110 active:scale-[0.98] transition text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 cursor-pointer"
+          className="mt-2 w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:brightness-110 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-md shadow-sky-500/20 cursor-pointer"
         >
           Guardar Trabajo
         </button>
@@ -278,18 +278,18 @@ export default function CargaTrabajoPage({ onSalir }) {
           {
             label: "Fecha",
             value: formatFechaCorta(fecha),
-            className: "text-indigo-300",
+            className: "text-sky-700",
           },
           { label: "Cliente", value: cliente.trim() },
           {
             label: "Costo",
             value: formatARS(costoNum),
-            className: "text-emerald-300",
+            className: "text-emerald-700",
           },
           {
             label: "Pago",
             value: formatARS(pagoNum),
-            className: "text-amber-300",
+            className: "text-amber-700",
           },
           {
             label: "Estado",
@@ -297,8 +297,8 @@ export default function CargaTrabajoPage({ onSalir }) {
               ? "Saldado"
               : `Pendiente: ${formatARS(estadoCalculo.saldo)}`,
             className: estadoCalculo.esSaldado
-              ? "text-emerald-400"
-              : "text-amber-400",
+              ? "text-emerald-700"
+              : "text-amber-700",
           },
         ]}
       />

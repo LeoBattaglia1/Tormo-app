@@ -2,8 +2,10 @@
 
 html,
 body {
-  background-color: #020617;
-  color: #f8fafc;
+  background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 45%, #ffffff 100%);
+  background-attachment: fixed;
+  color: #0f172a;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;

@@ -1,3 +1,4 @@
+// App.jsx
 import { useState } from "react";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
@@ -16,8 +17,8 @@ function ModuloPlaceholder({ titulo, colorTitulo, onSalir }) {
         onSalir={onSalir}
         colorTitulo={colorTitulo}
       />
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center">
-        <span className="text-xs font-semibold text-slate-400">
+      <div className="bg-slate-900 border border-slate-700/70 rounded-2xl p-5 text-center shadow-sm">
+        <span className="text-xs font-semibold text-slate-300">
           Listo para implementar
         </span>
       </div>
@@ -36,9 +37,9 @@ export default function App() {
   const volverInicio = () => setTab("home");
 
   return (
-    <div className="min-h-dvh bg-slate-950 text-white">
-      <main className="max-w-md mx-auto min-h-dvh px-4 pt-16 pb-20 flex flex-col justify-center">
-        <div className="w-full">
+    <div className="min-h-dvh bg-slate-200/80 text-slate-900">
+      <main className="max-w-md mx-auto min-h-dvh px-3.5 pt-16 pb-24 flex flex-col">
+        <div className="w-full flex-1 flex flex-col">
           {tab === "home" && (
             <HomePage
               onCerrarSesion={() => {

@@ -4,7 +4,6 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
-  CalendarCheck,
   CheckCircle2,
   X,
 } from "lucide-react";
@@ -55,21 +54,18 @@ export default function TurnosPage({ onSalir }) {
   const [cliente, setCliente] = useState("");
   const [direccion, setDireccion] = useState("");
   const [anioVista, setAnioVista] = useState(anioInicial);
-  const [mesVista, setMesVista] = useState(mesInicial - 1); // 0..11
+  const [mesVista, setMesVista] = useState(mesInicial - 1);
   const [fechaSeleccionada, setFechaSeleccionada] = useState(hoyISO);
 
   const [turnos, setTurnos] = useState([]);
-  const [loadingTurnos, setLoadingTurnos] = useState(true);
   const [feedback, setFeedback] = useState(null);
 
-  // Confirmación para crear turno
   const [confirmCrearOpen, setConfirmCrearOpen] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
-  // Modal de "Ver Turnos agendados"
-  const [listaModalOpen, setListaModalOpen] = useState(false);
+  // Modal al tocar un día con turno en el almanaque
+  const [fechaModalDia, setFechaModalDia] = useState(null);
 
-  // Confirmación para borrar turno manualmente
   const [turnoAEliminar, setTurnoAEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
 
@@ -91,7 +87,6 @@ export default function TurnosPage({ onSalir }) {
   }
 
   async function cargarTurnos() {
-    setLoadingTurnos(true);
     try {
       const data = await api.getTurnos();
       const vigentes = await sincronizarYLimpiarVencidos(data);
@@ -101,8 +96,6 @@ export default function TurnosPage({ onSalir }) {
         tipo: "err",
         texto: err.message || "Error al cargar turnos.",
       });
-    } finally {
-      setLoadingTurnos(false);
     }
   }
 
@@ -110,11 +103,10 @@ export default function TurnosPage({ onSalir }) {
     cargarTurnos();
   }, []);
 
-  // Celdas del almanaque (empezando en Lunes)
   const celdasCalendario = useMemo(() => {
     const primerDiaMes = new Date(anioVista, mesVista, 1);
     const totalDiasMes = new Date(anioVista, mesVista + 1, 0).getDate();
-    const offsetLunes = (primerDiaMes.getDay() + 6) % 7; // 0 = Lun ... 6 = Dom
+    const offsetLunes = (primerDiaMes.getDay() + 6) % 7;
 
     const celdas = [];
     for (let i = 0; i < offsetLunes; i++) {
@@ -132,9 +124,20 @@ export default function TurnosPage({ onSalir }) {
     return celdas;
   }, [anioVista, mesVista]);
 
-  const fechasConTurno = useMemo(() => {
-    return new Set(turnos.map((t) => t.fecha));
+  const turnosPorFecha = useMemo(() => {
+    const mapa = new Map();
+    for (const t of turnos) {
+      if (!t?.fecha) continue;
+      if (!mapa.has(t.fecha)) mapa.set(t.fecha, []);
+      mapa.get(t.fecha).push(t);
+    }
+    return mapa;
   }, [turnos]);
+
+  const turnosDelDiaModal = useMemo(() => {
+    if (!fechaModalDia) return [];
+    return turnosPorFecha.get(fechaModalDia) || [];
+  }, [fechaModalDia, turnosPorFecha]);
 
   function mesAnterior() {
     if (mesVista === 0) {
@@ -151,6 +154,13 @@ export default function TurnosPage({ onSalir }) {
       setAnioVista((a) => a + 1);
     } else {
       setMesVista((m) => m + 1);
+    }
+  }
+
+  function handleClickDia(celda) {
+    setFechaSeleccionada(celda.iso);
+    if (turnosPorFecha.has(celda.iso)) {
+      setFechaModalDia(celda.iso);
     }
   }
 
@@ -223,15 +233,15 @@ export default function TurnosPage({ onSalir }) {
       <ModuloHeader
         titulo="Turnos"
         onSalir={onSalir}
-        colorTitulo="text-violet-400"
+        colorTitulo="text-violet-700"
       />
 
       {feedback && (
         <div
           className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold border flex items-center gap-2 ${
             feedback.tipo === "ok"
-              ? "bg-emerald-950/60 border-emerald-700/60 text-emerald-200"
-              : "bg-rose-950/60 border-rose-700/60 text-rose-200"
+              ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+              : "bg-rose-50 border-rose-300 text-rose-800"
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -241,65 +251,65 @@ export default function TurnosPage({ onSalir }) {
 
       <form onSubmit={handleSolicitarGuardarTurno} className="space-y-3">
         {/* Cliente */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-violet-500 transition rounded-2xl p-3">
+        <div className="bg-white border border-slate-300/80 focus-within:border-violet-500 transition rounded-2xl p-3 shadow-sm">
           <label
             htmlFor="turno-cliente"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-bold text-slate-700 mb-1"
           >
             Cliente
           </label>
           <div className="relative">
-            <User className="w-4 h-4 text-violet-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <User className="w-4 h-4 text-violet-600 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               id="turno-cliente"
               type="text"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl py-2.5 pl-9 pr-3 text-sm text-white outline-none"
+              className="w-full bg-slate-100/80 border border-slate-300 focus:border-violet-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none"
             />
           </div>
         </div>
 
-        {/* Dirección (no obligatoria) */}
-        <div className="bg-slate-900 border border-slate-800 focus-within:border-sky-500 transition rounded-2xl p-3">
+        {/* Dirección */}
+        <div className="bg-white border border-slate-300/80 focus-within:border-sky-500 transition rounded-2xl p-3 shadow-sm">
           <label
             htmlFor="turno-direccion"
-            className="block text-xs font-semibold text-slate-300 mb-1"
+            className="block text-xs font-bold text-slate-700 mb-1"
           >
             Dirección
           </label>
           <div className="relative">
-            <MapPin className="w-4 h-4 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <MapPin className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               id="turno-direccion"
               type="text"
               value={direccion}
               onChange={(e) => setDireccion(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-xl py-2.5 pl-9 pr-3 text-sm text-white outline-none"
+              className="w-full bg-slate-100/80 border border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none"
             />
           </div>
         </div>
 
-        {/* Almanaque para tildar el día */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        {/* Almanaque claro: tocar un día con puntito abre el modal de ese día */}
+        <div className="bg-white border border-slate-300/80 rounded-2xl p-3 space-y-2.5 shadow-sm">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={mesAnterior}
-              className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300/80 text-slate-700 cursor-pointer"
               aria-label="Mes anterior"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <span className="text-sm font-extrabold text-white">
+            <span className="text-sm font-extrabold text-slate-900">
               {MESES_LARGO[mesVista]} {anioVista}
             </span>
 
             <button
               type="button"
               onClick={mesSiguiente}
-              className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 cursor-pointer"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300/80 text-slate-700 cursor-pointer"
               aria-label="Mes siguiente"
             >
               <ChevronRight className="w-4 h-4" />
@@ -310,7 +320,7 @@ export default function TurnosPage({ onSalir }) {
             {DIAS_SEMANA.map((d) => (
               <span
                 key={d}
-                className="text-[11px] font-bold text-slate-400 py-1"
+                className="text-[11px] font-bold text-slate-500 py-1"
               >
                 {d}
               </span>
@@ -325,7 +335,7 @@ export default function TurnosPage({ onSalir }) {
 
               const seleccionada = celda.iso === fechaSeleccionada;
               const esHoy = celda.iso === hoyISO;
-              const tieneTurno = fechasConTurno.has(celda.iso);
+              const tieneTurno = turnosPorFecha.has(celda.iso);
               const esPasado = celda.iso < hoyISO;
 
               return (
@@ -333,22 +343,27 @@ export default function TurnosPage({ onSalir }) {
                   key={celda.key}
                   type="button"
                   disabled={esPasado}
-                  onClick={() => setFechaSeleccionada(celda.iso)}
+                  onClick={() => handleClickDia(celda)}
+                  title={
+                    tieneTurno
+                      ? `Ver turnos del ${formatFechaCorta(celda.iso)}`
+                      : formatFechaCorta(celda.iso)
+                  }
                   className={`relative h-10 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition border ${
                     esPasado
-                      ? "bg-slate-950/40 border-transparent text-slate-600 cursor-not-allowed"
+                      ? "bg-slate-100/60 border-transparent text-slate-400 cursor-not-allowed"
                       : seleccionada
-                        ? "bg-gradient-to-br from-violet-500 to-fuchsia-500 border-violet-300 text-white shadow-md shadow-violet-500/25 cursor-pointer"
+                        ? "bg-gradient-to-br from-violet-600 to-fuchsia-600 border-violet-600 text-white shadow-sm cursor-pointer"
                         : esHoy
-                          ? "bg-slate-800 border-violet-400/60 text-violet-200 hover:bg-slate-700 cursor-pointer"
-                          : "bg-slate-950 border-slate-800/90 text-slate-200 hover:border-slate-600 cursor-pointer"
+                          ? "bg-violet-50 border-violet-400 text-violet-700 hover:bg-violet-100 cursor-pointer"
+                          : "bg-slate-100/80 border-slate-200 text-slate-800 hover:border-violet-400 cursor-pointer"
                   }`}
                 >
                   <span>{celda.dia}</span>
                   {tieneTurno && !esPasado && (
                     <span
                       className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                        seleccionada ? "bg-white" : "bg-emerald-400"
+                        seleccionada ? "bg-white" : "bg-emerald-500"
                       }`}
                     />
                   )}
@@ -356,34 +371,22 @@ export default function TurnosPage({ onSalir }) {
               );
             })}
           </div>
+
+          <p className="text-[11px] font-medium text-slate-500 text-center">
+            Tocá un día con punto verde para ver sus turnos
+          </p>
         </div>
 
         {/* Botón Guardar Turno */}
         <button
           type="submit"
-          className="mt-1 w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 hover:brightness-110 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-lg shadow-violet-500/20 cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 hover:brightness-110 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-md shadow-violet-600/20 cursor-pointer"
         >
           Guardar Turno
         </button>
-
-        {/* Línea divisoria entre ambos botones */}
-        <div className="my-3 border-t border-slate-800" />
-
-        {/* Botón Ver Turnos agendados */}
-        <button
-          type="button"
-          onClick={() => {
-            cargarTurnos();
-            setListaModalOpen(true);
-          }}
-          className="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 transition text-slate-100 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <CalendarCheck className="w-4 h-4 text-violet-400" />
-          <span>Ver Turnos agendados ({turnos.length})</span>
-        </button>
       </form>
 
-      {/* Modal de confirmación antes de guardar el turno */}
+      {/* Confirmación antes de guardar el turno */}
       <ConfirmModal
         open={confirmCrearOpen}
         title="¿Confirmar turno?"
@@ -396,25 +399,27 @@ export default function TurnosPage({ onSalir }) {
           {
             label: "Fecha",
             value: formatFechaCorta(fechaSeleccionada),
-            className: "text-violet-300",
+            className: "text-violet-700",
           },
           { label: "Cliente", value: cliente.trim() },
           { label: "Dirección", value: direccion.trim() || "—" },
         ]}
       />
 
-      {/* Modal de Turnos agendados (ordenados por fecha + botón X para borrar) */}
-      {listaModalOpen && !turnoAEliminar && (
-        <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-5 text-white shadow-2xl max-h-[82vh] flex flex-col">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
-              <h2 className="text-base font-extrabold text-violet-300">
-                Turnos agendados
-              </h2>
+      {/* Modal de turnos del día tocado en el almanaque */}
+      {fechaModalDia && !turnoAEliminar && (
+        <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-5 text-slate-900 shadow-2xl max-h-[82vh] flex flex-col">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-extrabold text-violet-700">
+                  Turnos del {formatFechaCorta(fechaModalDia)}
+                </h2>
+              </div>
               <button
                 type="button"
-                onClick={() => setListaModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                onClick={() => setFechaModalDia(null)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X className="w-4 h-4" />
@@ -422,29 +427,22 @@ export default function TurnosPage({ onSalir }) {
             </div>
 
             <div className="mt-3 space-y-2 overflow-y-auto pr-0.5 flex-1">
-              {loadingTurnos ? (
-                <p className="text-xs text-slate-400 text-center py-6">
-                  Cargando...
-                </p>
-              ) : turnos.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-6">
-                  Sin turnos agendados.
+              {turnosDelDiaModal.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-6">
+                  Sin turnos para este día.
                 </p>
               ) : (
-                turnos.map((t) => (
+                turnosDelDiaModal.map((t) => (
                   <div
                     key={t.id}
-                    className="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2.5"
+                    className="bg-slate-100/80 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-violet-300">
-                        {formatFechaCorta(t.fecha)}
-                      </p>
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-extrabold text-slate-900 truncate">
                         {t.cliente}
                       </p>
                       {t.direccion && (
-                        <p className="text-xs text-slate-400 truncate">
+                        <p className="text-xs font-medium text-slate-600 truncate">
                           {t.direccion}
                         </p>
                       )}
@@ -453,7 +451,7 @@ export default function TurnosPage({ onSalir }) {
                     <button
                       type="button"
                       onClick={() => setTurnoAEliminar(t)}
-                      className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 transition shrink-0 cursor-pointer"
+                      className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 transition shrink-0 cursor-pointer"
                       aria-label={`Borrar turno de ${t.cliente}`}
                     >
                       <X className="w-4 h-4" />
@@ -466,7 +464,7 @@ export default function TurnosPage({ onSalir }) {
         </div>
       )}
 
-      {/* Modal de confirmación para borrar un turno manualmente */}
+      {/* Confirmación para borrar un turno */}
       <ConfirmModal
         open={Boolean(turnoAEliminar)}
         title="¿Eliminar turno?"
@@ -481,7 +479,7 @@ export default function TurnosPage({ onSalir }) {
                 {
                   label: "Fecha",
                   value: formatFechaCorta(turnoAEliminar.fecha),
-                  className: "text-violet-300",
+                  className: "text-violet-700",
                 },
                 { label: "Cliente", value: turnoAEliminar.cliente },
                 ...(turnoAEliminar.direccion

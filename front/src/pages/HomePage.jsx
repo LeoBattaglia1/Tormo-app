@@ -82,7 +82,7 @@ function normalizarPorMes(resumenData) {
 
 function FilaBarrasMeses({ meses, anioSeleccionado, maxValor }) {
   return (
-    <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-2.5">
+    <div className="bg-slate-100/80 border border-slate-200 rounded-2xl p-2.5">
       <div className="h-36 flex items-end justify-between gap-1 pt-5">
         {meses.map((item) => {
           const heightPct =
@@ -95,18 +95,18 @@ function FilaBarrasMeses({ meses, anioSeleccionado, maxValor }) {
               className="flex-1 h-full flex flex-col items-center justify-end min-w-0"
               title={`${item.label} ${anioSeleccionado}: ${formatPesos(item.cobrado)}`}
             >
-              <span className="text-[10px] font-bold text-sky-300 mb-1 leading-none truncate max-w-full">
+              <span className="text-[10px] font-bold text-sky-700 mb-1 leading-none truncate max-w-full">
                 {formatNumeroCorto(item.cobrado)}
               </span>
               <div className="w-full flex-1 flex items-end justify-center">
                 <div
                   style={{ height: `${heightPct}%` }}
                   className={`w-full max-w-[22px] rounded-t-md transition-all ${
-                    item.cobrado > 0 ? "bg-sky-500" : "bg-slate-800/50"
+                    item.cobrado > 0 ? "bg-sky-600" : "bg-slate-300/70"
                   }`}
                 />
               </div>
-              <span className="mt-1 text-[10px] font-semibold text-slate-400 leading-none">
+              <span className="mt-1 text-[10px] font-semibold text-slate-600 leading-none">
                 {item.label}
               </span>
             </div>
@@ -205,21 +205,21 @@ export default function HomePage({ onCerrarSesion }) {
         titulo="Panel Principal"
         textoBoton="Cerrar sesión"
         onClickBoton={onCerrarSesion}
-        colorTitulo="text-sky-400"
+        colorTitulo="text-sky-700"
       />
 
       <div className="mt-6 space-y-4">
         {error && (
-          <div className="bg-rose-950/75 border border-rose-800/80 text-rose-200 text-xs font-semibold rounded-2xl p-3">
+          <div className="bg-rose-50 border border-rose-300 text-rose-800 text-xs font-semibold rounded-2xl p-3">
             {error}
           </div>
         )}
 
         {/* Alerta solo si hay turno a 2 días o menos */}
         {turnosA2Dias.length > 0 && (
-          <section className="bg-amber-950/60 border border-amber-600/60 rounded-2xl p-3.5 space-y-2.5">
-            <div className="flex items-center gap-2 text-amber-300 font-extrabold text-sm">
-              <Bell className="w-4 h-4 shrink-0" />
+          <section className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-center gap-2 text-amber-800 font-extrabold text-sm">
+              <Bell className="w-4 h-4 shrink-0 text-amber-600" />
               <span>Alerta de turnos</span>
             </div>
 
@@ -229,14 +229,14 @@ export default function HomePage({ onCerrarSesion }) {
                 return (
                   <div
                     key={t.id}
-                    className="bg-slate-950/85 border border-slate-800/90 rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+                    className="bg-white border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-bold text-slate-900 truncate">
                         {t.cliente}
                       </p>
                       {t.direccion && (
-                        <p className="text-xs text-slate-400 truncate">
+                        <p className="text-xs text-slate-500 truncate">
                           {t.direccion}
                         </p>
                       )}
@@ -244,8 +244,8 @@ export default function HomePage({ onCerrarSesion }) {
                     <span
                       className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
                         esHoy
-                          ? "bg-amber-400 text-slate-950"
-                          : "bg-slate-800 text-slate-200"
+                          ? "bg-amber-500 text-white"
+                          : "bg-slate-100 text-slate-700 border border-slate-200"
                       }`}
                     >
                       {esHoy ? "HOY" : formatFechaCorta(t.fecha)}
@@ -261,7 +261,7 @@ export default function HomePage({ onCerrarSesion }) {
         <button
           type="button"
           onClick={() => setMostrarDetalles((prev) => !prev)}
-          className="w-full py-3.5 px-5 rounded-2xl bg-sky-600/90 hover:bg-sky-500 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-lg shadow-sky-600/20 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-2xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] transition text-white font-extrabold text-sm shadow-md shadow-sky-600/20 flex items-center justify-center gap-2 cursor-pointer"
         >
           {mostrarDetalles ? (
             <>
@@ -278,16 +278,16 @@ export default function HomePage({ onCerrarSesion }) {
 
         {/* Tabla desplegable debajo en dos bloques de 6 meses */}
         {mostrarDetalles && (
-          <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+          <section className="bg-white border border-slate-300/80 rounded-2xl p-3.5 space-y-3 shadow-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-sky-300 leading-snug">
+              <span className="text-xs font-extrabold text-slate-800 leading-snug">
                 Resumen de total de cobros por meses
               </span>
               <select
                 aria-label="Filtrar por año"
                 value={anioSeleccionado}
                 onChange={(e) => setAnioSeleccionado(e.target.value)}
-                className="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-sky-500 shrink-0 cursor-pointer"
+                className="bg-slate-100 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-900 outline-none focus:border-sky-500 shrink-0 cursor-pointer"
               >
                 {aniosDisponibles.map((anio) => (
                   <option key={anio} value={anio}>
