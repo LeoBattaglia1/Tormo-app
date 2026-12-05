@@ -49,21 +49,80 @@ function construirTextoInstalacion(frigoriasTexto) {
   return `Instalacion de Aire Acondicionado de ${frigos} Frigorias. Incluye materiales y mano de obra`;
 }
 
-function cargarImagenDataUrl(src) {
+function cargarImagenSinFondoOscuro(src) {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
       try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
         const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        // Muestreamos el tono de fondo en las esquinas
+        const esquinas = [
+          0,
+          (w - 1) * 4,
+          (h - 1) * w * 4,
+          ((h - 1) * w + (w - 1)) * 4,
+        ];
+        let bgR = 38;
+        let bgG = 38;
+        let bgB = 42;
+        let validCorners = 0;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+
+        for (const idx of esquinas) {
+          if (idx >= 0 && idx + 2 < data.length) {
+            sumR += data[idx];
+            sumG += data[idx + 1];
+            sumB += data[idx + 2];
+            validCorners++;
+          }
+        }
+        if (validCorners > 0) {
+          bgR = sumR / validCorners;
+          bgG = sumG / validCorners;
+          bgB = sumB / validCorners;
+        }
+
+        // Volvemos transparentes los píxeles oscuros/similares al fondo de la foto
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const saturacion = maxC - minC;
+
+          const distFondo = Math.hypot(r - bgR, g - bgG, b - bgB);
+
+          // Fondo oscuro neutro/grisáceo alrededor del copo y las letras
+          if (distFondo < 34 && saturacion < 28 && maxC < 95) {
+            data[i + 3] = 0;
+          } else if (distFondo < 52 && saturacion < 24 && maxC < 115) {
+            // Borde suavizado para evitar serrucho
+            const factor = (distFondo - 34) / 18;
+            data[i + 3] = Math.round(
+              Math.max(0, Math.min(1, factor)) * data[i + 3],
+            );
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
         resolve({
-          dataUrl: canvas.toDataURL("image/jpeg", 0.92),
-          width: canvas.width,
-          height: canvas.height,
+          dataUrl: canvas.toDataURL("image/png"),
+          width: w,
+          height: h,
         });
       } catch {
         resolve(null);
@@ -194,28 +253,16 @@ export default function PresupuestoPage({ onSalir }) {
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 15;
       const contentWidth = pageWidth - margin * 2;
-      let y = 16;
 
-      const logoInfo = await cargarImagenDataUrl("/logo.JPG");
-      let textX = margin;
+      // 1. Encabezado con letra más grande y logo sin fondo
+      const headerTop = 10;
+      const logoInfo = await cargarImagenSinFondoOscuro("/logoPDF.jpeg");
+      const logoH = 28;
+      const ratio = logoInfo ? logoInfo.width / (logoInfo.height || 1) : 1;
+      const logoW = logoInfo ? Math.min(logoH * ratio, 42) : 0;
 
-      if (logoInfo) {
-        const logoH = 24;
-        const ratio = logoInfo.width / (logoInfo.height || 1);
-        const logoW = Math.min(logoH * ratio, 32);
-        doc.addImage(logoInfo.dataUrl, "JPEG", margin, y, logoW, logoH);
-        textX = margin + logoW + 5;
-      }
-
-      const infoWidth = pageWidth - margin - textX;
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(13);
-      doc.setTextColor(20, 20, 20);
-      doc.text("JUAN ISAIAS TORMO", textX, y + 4);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(70, 70, 70);
+      const textX = logoInfo ? margin + 4.5 + logoW + 5.5 : margin + 5.5;
+      const infoWidth = pageWidth - margin - 4.5 - textX;
 
       const lineasDatos = [
         "Av Dindart N° 275, Ayacucho, Buenos Aires (CP 7150)",
@@ -224,49 +271,93 @@ export default function PresupuestoPage({ onSalir }) {
         "Telefono: (0249) 15 4 024415",
       ];
 
-      let infoY = y + 9;
-      for (const linea of lineasDatos) {
-        const wrapped = doc.splitTextToSize(linea, infoWidth);
-        doc.text(wrapped, textX, infoY);
-        infoY += wrapped.length * 3.8;
+      const sizeDatos = 8.5;
+      const altoLineaDatos = 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(sizeDatos);
+      const bloquesDatos = lineasDatos.map((l) =>
+        doc.splitTextToSize(l, infoWidth),
+      );
+      const altoTextoDatos = bloquesDatos.reduce(
+        (acc, b) => acc + b.length * altoLineaDatos,
+        0,
+      );
+      const bannerH = Math.max(logoH + 8, altoTextoDatos + 16);
+
+      doc.setFillColor(24, 24, 27);
+      doc.roundedRect(margin, headerTop, contentWidth, bannerH, 3, 3, "F");
+
+      doc.setFillColor(14, 165, 233);
+      doc.rect(margin, headerTop + bannerH - 1.2, contentWidth, 1.2, "F");
+
+      if (logoInfo) {
+        const logoY = headerTop + (bannerH - logoH) / 2;
+        doc.addImage(
+          logoInfo.dataUrl,
+          "PNG",
+          margin + 4.5,
+          logoY,
+          logoW,
+          logoH,
+        );
       }
 
-      y = Math.max(y + 26, infoY + 3);
-      doc.setDrawColor(200, 200, 200);
-      doc.line(margin, y, pageWidth - margin, y);
-      y += 8;
-
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(13.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text("JUAN ISAIAS TORMO", textX, headerTop + 8.5);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(sizeDatos);
+      doc.setTextColor(203, 213, 225);
+
+      let infoY = headerTop + 13.5;
+      for (const wrapped of bloquesDatos) {
+        doc.text(wrapped, textX, infoY);
+        infoY += wrapped.length * altoLineaDatos;
+      }
+
+      // 2. Bloque Presupuesto + Cliente con más separación respecto al encabezado
+      let y = headerTop + bannerH + 16;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(17);
+      doc.setTextColor(3, 105, 161);
       doc.text("Presupuesto", margin, y);
 
       doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(51, 65, 85);
       doc.text(`Fecha: ${formatFechaCorta(fechaHoy)}`, pageWidth - margin, y, {
         align: "right",
       });
 
       y += 7;
+      doc.setFillColor(240, 249, 255);
+      doc.setDrawColor(186, 230, 253);
+      doc.roundedRect(margin, y - 4.5, contentWidth, 9, 2, 2, "FD");
+
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10.5);
-      doc.text(`Cliente: ${cliente.trim()}`, margin, y);
+      doc.setTextColor(12, 74, 110);
+      doc.text(`Cliente: ${cliente.trim()}`, margin + 3.5, y + 1.5);
 
-      y += 8;
+      y += 11;
 
+      // 3. Tabla en tonos azules del logo
       const colDescW = contentWidth * 0.74;
       const colImpW = contentWidth - colDescW;
-      const headerH = 8;
+      const headerH = 8.5;
 
-      doc.setFillColor(15, 23, 42);
+      doc.setFillColor(3, 105, 161);
       doc.rect(margin, y, colDescW, headerH, "F");
       doc.rect(margin + colDescW, y, colImpW, headerH, "F");
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9.5);
       doc.setTextColor(255, 255, 255);
-      doc.text("Descripción", margin + 3, y + 5.3);
-      doc.text("Importe", pageWidth - margin - 3, y + 5.3, { align: "right" });
+      doc.text("Descripción", margin + 3, y + 5.6);
+      doc.text("Importe", pageWidth - margin - 3, y + 5.6, { align: "right" });
 
       y += headerH;
 
@@ -279,22 +370,22 @@ export default function PresupuestoPage({ onSalir }) {
           fila.descripcion.trim(),
           colDescW - 6,
         );
-        const rowH = Math.max(descLines.length * 4.6 + 4, 9);
+        const rowH = Math.max(descLines.length * 4.6 + 4, 9.5);
 
         if (y + rowH > 265) {
           doc.addPage();
           y = 20;
         }
 
-        doc.setDrawColor(215, 220, 226);
+        doc.setDrawColor(186, 230, 253);
         doc.rect(margin, y, colDescW, rowH);
         doc.rect(margin + colDescW, y, colImpW, rowH);
 
-        doc.text(descLines, margin + 3, y + 5.2);
+        doc.text(descLines, margin + 3, y + 5.4);
         doc.text(
           formatARS(parsearMiles(fila.importeTexto)),
           pageWidth - margin - 3,
-          y + 5.2,
+          y + 5.4,
           {
             align: "right",
           },
@@ -303,22 +394,23 @@ export default function PresupuestoPage({ onSalir }) {
         y += rowH;
       }
 
-      const totalH = 9;
+      // 4. Fila TOTAL resaltada en celeste suave + borde azul
+      const totalH = 9.5;
       if (y + totalH > 265) {
         doc.addPage();
         y = 20;
       }
 
-      doc.setFillColor(241, 245, 249);
-      doc.setDrawColor(15, 23, 42);
+      doc.setFillColor(224, 242, 254);
+      doc.setDrawColor(3, 105, 161);
       doc.rect(margin, y, colDescW, totalH, "FD");
       doc.rect(margin + colDescW, y, colImpW, totalH, "FD");
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.setTextColor(15, 23, 42);
-      doc.text("TOTAL", margin + 3, y + 6);
-      doc.text(formatARS(totalGeneral), pageWidth - margin - 3, y + 6, {
+      doc.setFontSize(10.5);
+      doc.setTextColor(12, 74, 110);
+      doc.text("TOTAL", margin + 3, y + 6.3);
+      doc.text(formatARS(totalGeneral), pageWidth - margin - 3, y + 6.3, {
         align: "right",
       });
 
@@ -335,7 +427,7 @@ export default function PresupuestoPage({ onSalir }) {
 
       y += 6;
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(3, 105, 161);
       doc.text("Gracias por su confianza", margin, y);
 
       const nombreLimpio = sanitizarParteNombre(cliente);
