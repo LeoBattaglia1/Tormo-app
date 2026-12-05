@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   User,
   MapPin,
+  Clock,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
@@ -47,11 +48,18 @@ function formatFechaCorta(fechaISO) {
   return `${d}/${m}/${y}`;
 }
 
+function compararTurnos(a, b) {
+  const cmpFecha = String(a.fecha || "").localeCompare(String(b.fecha || ""));
+  if (cmpFecha !== 0) return cmpFecha;
+  return String(a.hora || "").localeCompare(String(b.hora || ""));
+}
+
 export default function TurnosPage({ onSalir }) {
   const hoyISO = getHoyISO();
   const [anioInicial, mesInicial] = hoyISO.split("-").map(Number);
 
   const [cliente, setCliente] = useState("");
+  const [hora, setHora] = useState("");
   const [direccion, setDireccion] = useState("");
   const [anioVista, setAnioVista] = useState(anioInicial);
   const [mesVista, setMesVista] = useState(mesInicial - 1);
@@ -73,7 +81,7 @@ export default function TurnosPage({ onSalir }) {
     const hoy = getHoyISO();
     const validos = (Array.isArray(listaCruda) ? listaCruda : [])
       .filter((t) => t && t.fecha && t.fecha >= hoy)
-      .sort((a, b) => a.fecha.localeCompare(b.fecha));
+      .sort(compararTurnos);
 
     const vencidos = (Array.isArray(listaCruda) ? listaCruda : []).filter(
       (t) => t && t.fecha && t.fecha < hoy,
@@ -130,6 +138,9 @@ export default function TurnosPage({ onSalir }) {
       if (!t?.fecha) continue;
       if (!mapa.has(t.fecha)) mapa.set(t.fecha, []);
       mapa.get(t.fecha).push(t);
+    }
+    for (const lista of mapa.values()) {
+      lista.sort(compararTurnos);
     }
     return mapa;
   }, [turnos]);
@@ -190,11 +201,13 @@ export default function TurnosPage({ onSalir }) {
       await api.createTurno({
         cliente: cliente.trim(),
         fecha: fechaSeleccionada,
+        hora: hora.trim(),
         direccion: direccion.trim(),
       });
 
       setConfirmCrearOpen(false);
       setCliente("");
+      setHora("");
       setDireccion("");
       setFeedback({ tipo: "ok", texto: "Guardado con exito" });
       await cargarTurnos();
@@ -229,7 +242,7 @@ export default function TurnosPage({ onSalir }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 overflow-x-hidden">
       <ModuloHeader
         titulo="Turnos"
         onSalir={onSalir}
@@ -249,49 +262,73 @@ export default function TurnosPage({ onSalir }) {
         </div>
       )}
 
-      <form onSubmit={handleSolicitarGuardarTurno} className="space-y-3">
+      <form
+        onSubmit={handleSolicitarGuardarTurno}
+        className="space-y-3 min-w-0"
+      >
         {/* Cliente */}
-        <div className="bg-white border border-slate-300/80 focus-within:border-violet-500 transition rounded-2xl p-3 shadow-sm">
+        <div className="bg-white/95 border border-slate-200/90 focus-within:border-violet-500 transition rounded-2xl p-3 shadow-xs min-w-0 overflow-hidden">
           <label
             htmlFor="turno-cliente"
             className="block text-xs font-bold text-slate-700 mb-1"
           >
             Cliente
           </label>
-          <div className="relative">
-            <User className="w-4 h-4 text-violet-600 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full min-w-0">
+            <User className="w-4 h-4 text-violet-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="turno-cliente"
               type="text"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
-              className="w-full bg-slate-100/80 border border-slate-300 focus:border-violet-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none"
+              className="block w-full max-w-full min-w-0 box-border bg-slate-100/80 border border-slate-300 focus:border-violet-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition"
             />
           </div>
         </div>
 
-        {/* Dirección */}
-        <div className="bg-white border border-slate-300/80 focus-within:border-sky-500 transition rounded-2xl p-3 shadow-sm">
-          <label
-            htmlFor="turno-direccion"
-            className="block text-xs font-bold text-slate-700 mb-1"
-          >
-            Dirección
-          </label>
-          <div className="relative">
-            <MapPin className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              id="turno-direccion"
-              type="text"
-              value={direccion}
-              onChange={(e) => setDireccion(e.target.value)}
-              className="w-full bg-slate-100/80 border border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none"
-            />
+        {/* Horario y Dirección */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+          <div className="bg-white/95 border border-slate-200/90 focus-within:border-violet-500 transition rounded-2xl p-3 shadow-xs min-w-0 overflow-hidden">
+            <label
+              htmlFor="turno-hora"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
+              Horario
+            </label>
+            <div className="relative w-full min-w-0 overflow-hidden">
+              <Clock className="w-4 h-4 text-violet-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+              <input
+                id="turno-hora"
+                type="time"
+                value={hora}
+                onChange={(e) => setHora(e.target.value)}
+                className="block w-full max-w-full min-w-0 box-border bg-slate-100/80 border border-slate-300 focus:border-violet-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-2.5 text-sm font-semibold text-slate-900 outline-none appearance-none transition"
+              />
+            </div>
+          </div>
+
+          <div className="bg-white/95 border border-slate-200/90 focus-within:border-sky-500 transition rounded-2xl p-3 shadow-xs min-w-0 overflow-hidden">
+            <label
+              htmlFor="turno-direccion"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
+              Dirección
+            </label>
+            <div className="relative w-full min-w-0">
+              <MapPin className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="turno-direccion"
+                type="text"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+                className="block w-full max-w-full min-w-0 box-border bg-slate-100/80 border border-slate-300 focus:border-sky-500 focus:bg-white rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Almanaque claro: tocar un día con puntito abre el modal de ese día */}
-        <div className="bg-white border border-slate-300/80 rounded-2xl p-3 space-y-2.5 shadow-sm">
+        {/* Almanaque: admite varios turnos el mismo día; tocar un día con turno abre su modal */}
+        <div className="bg-white/95 border border-slate-200/90 rounded-2xl p-3 space-y-2.5 shadow-xs">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -335,7 +372,8 @@ export default function TurnosPage({ onSalir }) {
 
               const seleccionada = celda.iso === fechaSeleccionada;
               const esHoy = celda.iso === hoyISO;
-              const tieneTurno = turnosPorFecha.has(celda.iso);
+              const turnosDia = turnosPorFecha.get(celda.iso) || [];
+              const tieneTurno = turnosDia.length > 0;
               const esPasado = celda.iso < hoyISO;
 
               return (
@@ -346,7 +384,7 @@ export default function TurnosPage({ onSalir }) {
                   onClick={() => handleClickDia(celda)}
                   title={
                     tieneTurno
-                      ? `Ver turnos del ${formatFechaCorta(celda.iso)}`
+                      ? `${turnosDia.length} turno(s) el ${formatFechaCorta(celda.iso)}`
                       : formatFechaCorta(celda.iso)
                   }
                   className={`relative h-10 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition border ${
@@ -361,11 +399,22 @@ export default function TurnosPage({ onSalir }) {
                 >
                   <span>{celda.dia}</span>
                   {tieneTurno && !esPasado && (
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                        seleccionada ? "bg-white" : "bg-emerald-500"
-                      }`}
-                    />
+                    <div className="flex items-center gap-0.5 mt-0.5">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          seleccionada ? "bg-white" : "bg-emerald-500"
+                        }`}
+                      />
+                      {turnosDia.length > 1 && (
+                        <span
+                          className={`text-[9px] font-black leading-none ${
+                            seleccionada ? "text-white" : "text-emerald-700"
+                          }`}
+                        >
+                          {turnosDia.length}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </button>
               );
@@ -373,7 +422,8 @@ export default function TurnosPage({ onSalir }) {
           </div>
 
           <p className="text-[11px] font-medium text-slate-500 text-center">
-            Tocá un día con punto verde para ver sus turnos
+            Podés agendar varios turnos el mismo día. Tocá un día con punto
+            verde para verlos.
           </p>
         </div>
 
@@ -401,6 +451,15 @@ export default function TurnosPage({ onSalir }) {
             value: formatFechaCorta(fechaSeleccionada),
             className: "text-violet-700",
           },
+          ...(hora.trim()
+            ? [
+                {
+                  label: "Horario",
+                  value: hora.trim(),
+                  className: "text-violet-700",
+                },
+              ]
+            : []),
           { label: "Cliente", value: cliente.trim() },
           { label: "Dirección", value: direccion.trim() || "—" },
         ]}
@@ -437,10 +496,17 @@ export default function TurnosPage({ onSalir }) {
                     key={t.id}
                     className="bg-slate-100/80 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-2.5"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-slate-900 truncate">
-                        {t.cliente}
-                      </p>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        {t.hora && (
+                          <span className="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-violet-100 text-violet-800 shrink-0">
+                            {t.hora} hs
+                          </span>
+                        )}
+                        <p className="text-sm font-extrabold text-slate-900 truncate">
+                          {t.cliente}
+                        </p>
+                      </div>
                       {t.direccion && (
                         <p className="text-xs font-medium text-slate-600 truncate">
                           {t.direccion}
@@ -481,6 +547,15 @@ export default function TurnosPage({ onSalir }) {
                   value: formatFechaCorta(turnoAEliminar.fecha),
                   className: "text-violet-700",
                 },
+                ...(turnoAEliminar.hora
+                  ? [
+                      {
+                        label: "Horario",
+                        value: `${turnoAEliminar.hora} hs`,
+                        className: "text-violet-700",
+                      },
+                    ]
+                  : []),
                 { label: "Cliente", value: turnoAEliminar.cliente },
                 ...(turnoAEliminar.direccion
                   ? [{ label: "Dirección", value: turnoAEliminar.direccion }]

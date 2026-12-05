@@ -4,10 +4,16 @@ const { readJsonFile, writeJsonFile } = require("../services/githubService");
 const router = express.Router();
 const FILE_PATH = "data/turnos.json";
 
+function compararTurnos(a, b) {
+  const cmpFecha = String(a.fecha || "").localeCompare(String(b.fecha || ""));
+  if (cmpFecha !== 0) return cmpFecha;
+  return String(a.hora || "").localeCompare(String(b.hora || ""));
+}
+
 router.get("/", async (req, res) => {
   try {
     const { data } = await readJsonFile(FILE_PATH, []);
-    const ordenados = [...data].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const ordenados = [...data].sort(compararTurnos);
     res.json(ordenados);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -16,7 +22,7 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
   try {
-    const { cliente, fecha, direccion } = req.body;
+    const { cliente, fecha, hora, direccion } = req.body;
 
     if (!cliente || !fecha) {
       return res.status(400).json({
@@ -30,6 +36,7 @@ router.post("/", async (req, res) => {
       id: `t-${Date.now()}`,
       cliente: cliente.trim(),
       fecha,
+      hora: String(hora || "").trim(),
       direccion: (direccion || "").trim(),
     };
 
